@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>ワンちゃんよけよけゲーム</title>
     <style>
         body {
@@ -10,6 +11,9 @@
             background-color: #f9f9f9;
             margin: 0;
             padding-top: 10px;
+            /* スマホでタップした時の青い枠を消す */
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
         }
 
         /* キャラ選択画面 */
@@ -19,31 +23,29 @@
             border-radius: 15px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
             display: inline-block;
-            margin-top: 50px;
+            margin: 20px;
+            max-width: 90%;
         }
         .char-option {
-            width: 70px;
-            height: 70px;
+            width: 60px;
+            height: 60px;
             cursor: pointer;
-            margin: 10px;
+            margin: 5px;
             border: 3px solid transparent;
             border-radius: 10px;
             transition: 0.2s;
-        }
-        .char-option:hover {
-            transform: scale(1.1);
-            border-color: #3498db;
         }
 
         /* ゲーム画面（最初は隠しておく） */
         #game-area {
             display: none;
+            touch-action: manipulation; /* 連打してもズームせえへんようにする */
         }
 
         #dog-butt-container {
-            width: 120px;
-            height: 100px;
-            margin: 0 auto -10px;
+            width: 100px;
+            height: 80px;
+            margin: 0 auto -5px;
             position: relative;
             z-index: 10;
         }
@@ -60,7 +62,7 @@
 
         #game-container {
             width: 300px;
-            height: 500px;
+            height: 450px; /* スマホで見やすいように少し高さを調整 */
             background-color: #e0f0e0;
             position: relative;
             margin: 0 auto;
@@ -69,7 +71,6 @@
             border-radius: 10px;
         }
 
-        /* プレイヤー（画像に変更） */
         #player {
             width: 60px;
             height: 60px;
@@ -88,14 +89,14 @@
             line-height: 60px;
             font-size: 40px;
         }
-        h1 { color: #5d4037; margin: 0; font-size: 24px; }
-        p { color: #795548; font-weight: bold; margin: 5px 0; }
+        h1 { color: #5d4037; margin: 0; font-size: 20px; }
+        p { color: #795548; font-size: 14px; margin: 5px 0; }
     </style>
 </head>
 <body>
 
     <div id="selection-screen">
-        <h1>キャラクターを選んでね！</h1>
+        <h1>キャラを選んでな！</h1>
         <div id="options">
             <img src="player1.png" class="char-option" onclick="startGame('player1.png')">
             <img src="player2.png" class="char-option" onclick="startGame('player2.png')">
@@ -108,7 +109,7 @@
     <div id="game-area">
         <div class="header">
             <h1>スコア: <span id="score">0</span></h1>
-            <p>← → キーで移動！</p>
+            <p>画面の左右をタップして移動！</p>
         </div>
 
         <div id="dog-butt-container">
@@ -133,21 +134,39 @@
         let isGameOver = false;
         let gameStarted = false;
 
-        // ゲーム開始関数
         function startGame(imgSrc) {
-            player.src = imgSrc; // 選んだ画像を設定
-            selectionScreen.style.display = 'none'; // 選択画面を隠す
-            gameArea.style.display = 'block'; // ゲーム画面を出す
+            player.src = imgSrc;
+            selectionScreen.style.display = 'none';
+            gameArea.style.display = 'block';
             gameStarted = true;
-            setInterval(createObject, 1000); // 💩生成開始
+            setInterval(createObject, 1000);
         }
 
+        // キーボード操作
         document.addEventListener('keydown', (e) => {
             if (!gameStarted || isGameOver) return;
-            if (e.key === 'ArrowLeft' && playerLane > 0) playerLane--;
-            if (e.key === 'ArrowRight' && playerLane < 2) playerLane++;
-            player.style.left = lanes[playerLane] + 'px';
+            if (e.key === 'ArrowLeft') movePlayer(-1);
+            if (e.key === 'ArrowRight') movePlayer(1);
         });
+
+        // スマホ用：画面タップ操作
+        document.addEventListener('touchstart', (e) => {
+            if (!gameStarted || isGameOver) return;
+            const touchX = e.touches[0].clientX;
+            const screenWidth = window.innerWidth;
+            
+            if (touchX < screenWidth / 2) {
+                movePlayer(-1); // 画面左側タップ
+            } else {
+                movePlayer(1);  // 画面右側タップ
+            }
+        });
+
+        function movePlayer(dir) {
+            if (dir === -1 && playerLane > 0) playerLane--;
+            if (dir === 1 && playerLane < 2) playerLane++;
+            player.style.left = lanes[playerLane] + 'px';
+        }
 
         function createObject() {
             if (isGameOver) return;
@@ -173,7 +192,7 @@
                 top += 5;
                 obj.style.top = top + 'px';
 
-                if (top > 420 && top < 480 && lane === playerLane) {
+                if (top > 370 && top < 430 && lane === playerLane) {
                     if (obj.dataset.type === 'poop') {
                         isGameOver = true;
                         setTimeout(() => {
