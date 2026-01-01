@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>ワンちゃんよけよけゲーム</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            text-align: center;
+            background-color: #f9f9f9;
+            margin: 0;
+            padding-top: 10px;
+        }
+
+        /* キャラ選択画面 */
+        #selection-screen {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: inline-block;
+            margin-top: 50px;
+        }
+        .char-option {
+            width: 70px;
+            height: 70px;
+            cursor: pointer;
+            margin: 10px;
+            border: 3px solid transparent;
+            border-radius: 10px;
+            transition: 0.2s;
+        }
+        .char-option:hover {
+            transform: scale(1.1);
+            border-color: #3498db;
+        }
+
+        /* ゲーム画面（最初は隠しておく） */
+        #game-area {
+            display: none;
+        }
+
+        #dog-butt-container {
+            width: 120px;
+            height: 100px;
+            margin: 0 auto -10px;
+            position: relative;
+            z-index: 10;
+        }
+        #dog-butt {
+            width: 100%;
+            height: auto;
+            animation: butt-wiggle 0.5s infinite alternate ease-in-out;
+            transform-origin: top center;
+        }
+        @keyframes butt-wiggle {
+            0% { transform: rotate(-10deg); }
+            100% { transform: rotate(10deg); }
+        }
+
+        #game-container {
+            width: 300px;
+            height: 500px;
+            background-color: #e0f0e0;
+            position: relative;
+            margin: 0 auto;
+            overflow: hidden;
+            border: 6px solid #8b4513;
+            border-radius: 10px;
+        }
+
+        /* プレイヤー（画像に変更） */
+        #player {
+            width: 60px;
+            height: 60px;
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            transition: left 0.1s;
+            z-index: 5;
+        }
+
+        .object {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            text-align: center;
+            line-height: 60px;
+            font-size: 40px;
+        }
+        h1 { color: #5d4037; margin: 0; font-size: 24px; }
+        p { color: #795548; font-weight: bold; margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+    <div id="selection-screen">
+        <h1>キャラクターを選んでね！</h1>
+        <div id="options">
+            <img src="player1.png" class="char-option" onclick="startGame('player1.png')">
+            <img src="player2.png" class="char-option" onclick="startGame('player2.png')">
+            <img src="player3.png" class="char-option" onclick="startGame('player3.png')">
+            <img src="player4.png" class="char-option" onclick="startGame('player4.png')">
+            <img src="player5.png" class="char-option" onclick="startGame('player5.png')">
+        </div>
+    </div>
+
+    <div id="game-area">
+        <div class="header">
+            <h1>スコア: <span id="score">0</span></h1>
+            <p>← → キーで移動！</p>
+        </div>
+
+        <div id="dog-butt-container">
+            <img id="dog-butt" src="dog.png" alt="ぷりぷりワンコ">
+        </div>
+
+        <div id="game-container">
+            <img id="player" src="" alt="プレイヤー">
+        </div>
+    </div>
+
+    <script>
+        const selectionScreen = document.getElementById('selection-screen');
+        const gameArea = document.getElementById('game-area');
+        const container = document.getElementById('game-container');
+        const player = document.getElementById('player');
+        const scoreElement = document.getElementById('score');
+        
+        let score = 0;
+        let playerLane = 0; 
+        const lanes = [20, 120, 220];
+        let isGameOver = false;
+        let gameStarted = false;
+
+        // ゲーム開始関数
+        function startGame(imgSrc) {
+            player.src = imgSrc; // 選んだ画像を設定
+            selectionScreen.style.display = 'none'; // 選択画面を隠す
+            gameArea.style.display = 'block'; // ゲーム画面を出す
+            gameStarted = true;
+            setInterval(createObject, 1000); // 💩生成開始
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameStarted || isGameOver) return;
+            if (e.key === 'ArrowLeft' && playerLane > 0) playerLane--;
+            if (e.key === 'ArrowRight' && playerLane < 2) playerLane++;
+            player.style.left = lanes[playerLane] + 'px';
+        });
+
+        function createObject() {
+            if (isGameOver) return;
+
+            const obj = document.createElement('div');
+            obj.className = 'object';
+            const lane = Math.floor(Math.random() * 3);
+            const isHeart = Math.random() > 0.8;
+
+            obj.innerText = isHeart ? '❤️' : '💩';
+            obj.dataset.type = isHeart ? 'heart' : 'poop';
+            obj.style.left = lanes[lane] + 'px';
+            obj.style.top = '-60px';
+            container.appendChild(obj);
+
+            let top = -60;
+            const interval = setInterval(() => {
+                if (isGameOver) {
+                    clearInterval(interval);
+                    return;
+                }
+
+                top += 5;
+                obj.style.top = top + 'px';
+
+                if (top > 420 && top < 480 && lane === playerLane) {
+                    if (obj.dataset.type === 'poop') {
+                        isGameOver = true;
+                        setTimeout(() => {
+                            alert('あちゃ〜！💩ふんじゃった！ スコア: ' + score);
+                            location.reload();
+                        }, 10);
+                        clearInterval(interval);
+                    } else {
+                        score += 100;
+                        scoreElement.innerText = score;
+                        obj.remove();
+                        clearInterval(interval);
+                    }
+                }
+
+                if (top > 500) {
+                    obj.remove();
+                    clearInterval(interval);
+                }
+            }, 20);
+        }
+    </script>
+</body>
+</html>
